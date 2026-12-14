@@ -1,0 +1,47 @@
+name: Build Game for Windows, macOS, and Linux
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build executable with PyInstaller
+        run: |
+          pyinstaller --onefile --windowed jjk_digimon_time_stranger_racer_3d.py
+
+      - name: Package macOS .app into zip
+        if: runner.os == 'macOS'
+        run: |
+          cd dist
+          zip -r jjk_digimon_racer_macOS.zip jjk_digimon_time_stranger_racer_3d.app
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: JJK-Digimon-3D-Racer-${{ runner.os }}
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/jjk_digimon_time_stranger_racer_3d
